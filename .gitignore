@@ -1,0 +1,6 @@
+*.bak
+*.mdf
+*.ldf
+__pycache__/
+.ipynb_checkpoints/
+.vscode/
