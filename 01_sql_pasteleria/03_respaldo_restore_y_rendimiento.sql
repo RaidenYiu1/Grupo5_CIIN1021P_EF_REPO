@@ -1,42 +1,38 @@
-/* ============================================================================
-   ARCHIVO 03: Política de Respaldo/Restauración (Mitigación RSG-03) +
-               Benchmark Real de Rendimiento Antes/Después del Índice (Tema 3)
-   REQUISITO PREVIO: Crear la carpeta C:\Backups_Pasteleria\ en Windows.
-   TIP: Activar "Incluir plan de ejecución real" (Ctrl+M) en SSMS antes de correr.
-   ============================================================================ */
+/* Archivo 03: respaldos, restauración y prueba de rendimiento con índice.
+   Antes de correrlo:
+   - crear la carpeta C:\Backups_Pasteleria\
+   - activar el plan de ejecución real en SSMS (Ctrl+M) */
 
 USE master;
 GO
 
-/* ============================================================================
-   PARTE A: RESPALDO FULL + DIFFERENTIAL, VERIFYONLY Y PRUEBA REAL DE RESTORE
-   ============================================================================ */
+-- PARTE A: backup completo, diferencial y restauración de prueba
 
--- 1. Asegurar modelo de recuperación FULL
+-- 1. Modelo de recuperación completo
 ALTER DATABASE PasteleriaDB SET RECOVERY FULL;
 GO
 
--- 2. Respaldo completo comprimido (FULL)
+-- 2. Backup completo
 BACKUP DATABASE PasteleriaDB
 TO DISK = 'C:\Backups_Pasteleria\PasteleriaDB_FULL.bak'
 WITH FORMAT, INIT, COMPRESSION, STATS = 10,
      NAME = 'PasteleriaDB - Respaldo Completo Semanal';
 GO
 
--- 3. Verificar integridad del respaldo FULL
+-- 3. Revisar que el backup no esté dañado
 RESTORE VERIFYONLY
 FROM DISK = 'C:\Backups_Pasteleria\PasteleriaDB_FULL.bak';
 GO
 
--- 4. Respaldo diferencial comprimido (DIFFERENTIAL)
+-- 4. Backup diferencial (solo lo que cambió)
 BACKUP DATABASE PasteleriaDB
 TO DISK = 'C:\Backups_Pasteleria\PasteleriaDB_DIFF.bak'
 WITH DIFFERENTIAL, INIT, COMPRESSION, STATS = 10,
      NAME = 'PasteleriaDB - Respaldo Diferencial Diario';
 GO
 
--- 5. Prueba REAL de restauración en 2 fases (NORECOVERY -> RECOVERY)
---    Se restaura en PasteleriaDB_RestoreTest usando la ruta por defecto de la instancia
+-- 5. Restauramos en otra base (PasteleriaDB_RestoreTest):
+--    primero el completo con NORECOVERY y luego el diferencial con RECOVERY
 IF DB_ID('PasteleriaDB_RestoreTest') IS NOT NULL
 BEGIN
     ALTER DATABASE PasteleriaDB_RestoreTest SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
@@ -60,7 +56,7 @@ FROM DISK = 'C:\Backups_Pasteleria\PasteleriaDB_DIFF.bak'
 WITH RECOVERY, STATS = 10;
 GO
 
--- 6. Verificación de 0% de pérdida de datos comparando origen vs. restaurada
+-- 6. Comparamos los conteos de la original con la restaurada, deben ser iguales
 SELECT
     'PasteleriaDB (Origen)' AS BaseDatos,
     (SELECT COUNT(*) FROM PasteleriaDB.dbo.Pedido) AS Total_Pedidos,
@@ -73,10 +69,8 @@ SELECT
 GO
 
 
-/* ============================================================================
-   PARTE B: BENCHMARK REAL DE RENDIMIENTO (10,000 PEDIDOS — ANTES VS. DESPUÉS)
-   Se usa una tabla dedicada dbo.Pedido_Benchmark para no alterar los datos base
-   ============================================================================ */
+-- PARTE B: prueba de rendimiento con 10 000 pedidos, antes y después del índice
+-- Usamos una tabla aparte (Pedido_Benchmark) para no tocar los datos reales
 
 USE PasteleriaDB;
 GO
@@ -98,7 +92,7 @@ CREATE TABLE dbo.Pedido_Benchmark (
 );
 GO
 
--- Poblar 10,000 filas reproducibles usando CTE recursivo / CROSS JOIN
+-- Llenamos la tabla con 10 000 filas
 ;WITH Nums AS (
     SELECT TOP (10000) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS n
     FROM sys.all_objects a CROSS JOIN sys.all_objects b
@@ -122,7 +116,7 @@ SELECT
 FROM Nums;
 GO
 
--- Limpiar caché de buffers para medición justa (opcional en entorno de pruebas)
+-- Limpiamos la caché para que la medición sea justa (solo en pruebas)
 CHECKPOINT;
 DBCC DROPCLEANBUFFERS;
 GO
@@ -139,7 +133,7 @@ WHERE Estado = 'Pendiente'
 ORDER BY Fecha_entrega ASC;
 GO
 
--- Crear el índice compuesto cubriente
+-- Ahora creamos el índice y volvemos a medir
 CREATE NONCLUSTERED INDEX IX_PedidoBench_Estado_FechaEntrega_Covering
 ON dbo.Pedido_Benchmark (Estado ASC, Fecha_entrega ASC)
 INCLUDE (Id_cliente, Modelo_torta, Precio_pedido, Adelanto);
