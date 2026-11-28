@@ -10,7 +10,7 @@
 - Ramos Rumay, Anderson Leonel (N00488775)
 
 ## Nota sobre el origen de los datos
-El dataset transaccional (`PasteleriaDB`, 148 registros base en 9 tablas 3FN) es un **dataset sintético generado por el equipo** a partir de la estructura operativa real observada en la pastelería creativa de Cajamarca, con el fin de proteger la privacidad de clientes reales (Ley N.° 29733) y permitir pruebas reproducibles de calidad, automatización, respaldo, ETL y escalabilidad.
+El dataset transaccional (`PasteleriaDB`, 258 registros en 9 tablas 3FN: 148 de la primera carga y 110 de la segunda) es un **dataset sintético generado por el equipo** a partir de la estructura operativa real observada en la pastelería creativa de Cajamarca, con el fin de proteger la privacidad de clientes reales (Ley N.° 29733) y permitir pruebas reproducibles de calidad, automatización, respaldo, ETL y escalabilidad.
 
 ## Estructura del repositorio
 ```text
