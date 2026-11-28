@@ -16,7 +16,8 @@ SELECT
 FROM dbo.Fact_VentasPedidos f
 INNER JOIN dbo.Dim_Tiempo t ON f.Sk_Tiempo_Entrega = t.Sk_Tiempo
 INNER JOIN dbo.Dim_Producto pr ON f.Sk_Producto = pr.Sk_Producto
-GROUP BY ROLLUP (t.Anio, t.Nombre_Mes, pr.Categoria_Tipo);
+GROUP BY ROLLUP (t.Anio, t.Mes, t.Nombre_Mes, pr.Categoria_Tipo)
+HAVING GROUPING(t.Mes) = GROUPING(t.Nombre_Mes);
 GO
 
 -- 2. CUBE: canal de venta cruzado con la complejidad de la decoración
