@@ -1,12 +1,10 @@
-/* ============================================================================
-   PROYECTO INTEGRADOR CIIN1021P — GRUPO 5 (PASTELERÍA CREATIVA CAJAMARCA)
-   ARCHIVO 01: Esquema Relacional 3FN, Datos Sintéticos Base, Automatización
-               (SPs, Triggers, Funciones, Cursor) y Seguridad (DDM, RBAC)
-   NOTA DE ORIGEN DE DATOS:
-   Los 148 registros base de este script constituyen un dataset sintético
-   generado por el equipo, inspirado en la operación real de la pastelería,
-   para garantizar pruebas reproducibles sin exponer PII real (Ley N.° 29733).
-   ============================================================================ */
+/* Proyecto integrador CIIN1021P - Grupo 5 - Pastelería de Cajamarca
+   Archivo 01: tablas, datos de prueba, funciones, triggers, procedimientos
+   y la parte de seguridad (enmascaramiento y roles).
+
+   Los datos (258 filas en total) los armamos nosotros tomando como base
+   cómo trabaja la pastelería, pero con nombres y DNI inventados para no
+   usar datos reales de clientes (Ley 29733). */
 
 USE master;
 GO
@@ -22,7 +20,7 @@ USE PasteleriaDB;
 GO
 
 ------------------------------------------------
--- 1. CREACIÓN DE TABLAS TRANSACCIONALES (3FN)
+-- 1. TABLAS (normalizadas hasta 3FN)
 ------------------------------------------------
 
 CREATE TABLE dbo.Cliente(
@@ -116,7 +114,7 @@ CREATE TABLE dbo.RecetaProducto(
 GO
 
 ------------------------------------------------
--- 2. INSERCIÓN DE DATASET SINTÉTICO BASE (148 FILAS)
+-- 2. DATOS DE PRUEBA - PRIMERA CARGA (148 filas)
 ------------------------------------------------
 
 INSERT INTO dbo.Cliente(Nombre, Telefono, Dni, Direccion) VALUES
@@ -233,8 +231,102 @@ INSERT INTO dbo.RecetaProducto (Id_producto, Id_ingrediente, Cantidad) VALUES
 GO
 
 ------------------------------------------------
--- 3. BLOQUE 1: OBJETOS PROGRAMABLES Y AUDITORÍA
+-- 2.1 SEGUNDA CARGA DE DATOS (+110 filas)
 ------------------------------------------------
+-- Agregamos clientes con direcciones reales de Cajamarca, más productos,
+-- insumos, compras y recetas. No metemos pedidos nuevos para que las pruebas
+-- del archivo 02 sigan usando los pedidos #16 y #17.
+-- Los insumos nuevos tienen stock mayor a 5 para no alterar los críticos.
+
+INSERT INTO dbo.Cliente(Nombre, Telefono, Dni, Direccion) VALUES
+('Rosa Chávez','976200101','45120301','Jr. Amalia Puga 345, Cajamarca'),
+('Jorge Silva','976200102','45120302','Jr. Del Comercio 512, Cajamarca'),
+('Milagros Cerna','976200103','45120303','Av. Atahualpa 820, Cajamarca'),
+('Fernando Quispe','976200104','45120304','Jr. Dos de Mayo 230, Cajamarca'),
+('Katherine Vásquez','976200105','45120305','Jr. Silva Santisteban 118, Cajamarca'),
+('Raúl Alcántara','976200106','45120306','Av. Vía de Evitamiento Norte 1450, Cajamarca'),
+('Gabriela Rojas','976200107','45120307','Jr. Junín 760, Cajamarca'),
+('Óscar Mendoza','976200108','45120308','Av. Independencia 455, Cajamarca'),
+('Yesenia Chuquilín','976200109','45120309','Jr. Belén 620, Cajamarca'),
+('Manuel Tello','976200110','45120310','Av. Hoyos Rubio 1020, Cajamarca'),
+('Daniela Infante','976200111','45120311','Jr. Apurímac 330, Cajamarca'),
+('Hugo Sánchez','976200112','45120312','Jr. Tarapacá 415, Cajamarca'),
+('Carmen Llanos','976200113','45120313','Av. Mario Urteaga 905, Cajamarca'),
+('Alexis Huamán','976200114','45120314','Jr. Huánuco 280, Cajamarca'),
+('Patricia Terán','976200115','45120315','Av. Manco Cápac 1180, Baños del Inca');
+GO
+
+INSERT INTO dbo.Producto(Nombre_producto, Tipo, Precio) VALUES
+('Torta de Lúcuma','Torta',90),
+('Torta Red Velvet','Torta',100),
+('Torta de Maracuyá','Torta',85),
+('Torta Moka','Torta',95),
+('Torta de Zanahoria','Torta',80),
+('Alfajor de Manjar','Galleta',2.5),
+('Galleta de Avena','Galleta',2),
+('Cupcake Vainilla','Cupcake',7),
+('Cupcake Red Velvet','Cupcake',9),
+('Mil Hojas','Postre',9),
+('Pye de Manzana','Postre',45),
+('Empanada de Carne','Snack',5),
+('Vela Número','Accesorio',4),
+('Topper Personalizado','Accesorio',12);
+GO
+
+INSERT INTO dbo.Ingrediente(Nombre, Marca, Stock_actual, Unidad_medida) VALUES
+('Harina Preparada','Blanca Flor',25,'Kg'),
+('Azúcar Blanca','Cartavio',30,'Kg'),
+('Lúcuma en Pulpa','Frutos del Norte',6,'Kg'),
+('Maracuyá en Pulpa','Frutos del Norte',7,'Kg'),
+('Café Instantáneo','Nescafé',6,'Kg'),
+('Zanahoria','Mercado Central',10,'Kg'),
+('Avena','Quaker',12,'Kg'),
+('Manzana','Mercado Central',15,'Kg'),
+('Carne Molida','San Fernando',8,'Kg'),
+('Fondant Blanco','Fleibor',9,'Kg');
+GO
+
+INSERT INTO dbo.Compra(Fecha_compra, Total_compra) VALUES
+('2025-07-14',130), ('2025-07-15',125), ('2025-07-16',140),
+('2025-07-17',115), ('2025-07-18',122), ('2025-07-19',110),
+('2025-07-20',135), ('2025-07-21',125), ('2025-07-22',168),
+('2025-07-23',111), ('2025-07-24',129), ('2025-07-25',120),
+('2025-07-26',104), ('2025-07-27',104), ('2025-07-28',140);
+GO
+
+-- Cada compra nueva cuadra con la suma de su detalle (Cantidad x Precio)
+INSERT INTO dbo.DetalleCompra (Id_compra, Id_ingrediente, Cantidad, Precio_unitario) VALUES
+(16,16,20,4.5), (16,17,10,4),
+(17,18,5,15), (17,19,5,10),
+(18,1,60,0.5), (18,2,20,4.5), (18,3,2,10),
+(19,20,3,25), (19,21,8,5),
+(20,22,10,4.2), (20,23,10,8),
+(21,24,5,18), (21,25,1,20),
+(22,13,5,15), (22,11,5,12),
+(23,14,4,23), (23,15,6,5.5),
+(24,7,6,13), (24,8,6,15),
+(25,5,3,22), (25,6,5,9),
+(26,16,10,4.5), (26,17,10,4), (26,22,10,4.4),
+(27,1,40,0.5), (27,2,15,4), (27,3,4,10),
+(28,19,4,10), (28,18,4,16),
+(29,24,5,18), (29,25,1,14),
+(30,23,10,8), (30,21,12,5);
+GO
+
+INSERT INTO dbo.RecetaProducto (Id_producto, Id_ingrediente, Cantidad) VALUES
+(17,18,0.5), (17,16,0.5), (17,1,4),
+(18,9,0.1), (18,14,0.5), (18,16,0.5),
+(19,19,0.5), (19,16,0.5), (19,1,4),
+(20,20,0.1), (20,13,0.3), (20,16,0.5),
+(21,21,0.5), (21,16,0.5), (21,15,0.2),
+(22,7,0.05), (23,22,0.05), (24,5,0.01), (25,9,0.01),
+(26,16,0.1), (27,23,0.5), (28,24,0.05), (30,25,0.1);
+GO
+
+------------------------------------------------
+-- 3. AUDITORÍA, FUNCIONES, TRIGGERS Y PROCEDIMIENTOS
+------------------------------------------------
+-- Aquí se guarda todo lo que pasa en Pedido e Ingrediente
 
 CREATE TABLE dbo.Log_Auditoria (
     Id_log INT PRIMARY KEY IDENTITY(1,1),
@@ -252,7 +344,7 @@ CREATE TABLE dbo.Log_Auditoria (
 );
 GO
 
--- Función escalar: saldo pendiente de un pedido
+-- Devuelve cuánto le falta pagar al cliente (precio - adelanto)
 CREATE OR ALTER FUNCTION dbo.fn_CalcularSaldoPendientePedido (@Id_pedido INT)
 RETURNS DECIMAL(10,2)
 AS
@@ -280,7 +372,7 @@ BEGIN
 END;
 GO
 
--- Función Inline TVF: insumos bajo umbral crítico
+-- Lista los insumos que están por debajo del stock que le pasemos
 CREATE OR ALTER FUNCTION dbo.fn_ObtenerInsumosCriticos (@UmbralStock DECIMAL(10,2))
 RETURNS TABLE
 AS
@@ -305,7 +397,7 @@ RETURN
 );
 GO
 
--- Trigger 1: Auditoría DML completa sobre Pedido (set-based)
+-- Trigger que registra en el log cada insert, update o delete de Pedido
 CREATE OR ALTER TRIGGER dbo.trg_Auditoria_Pedido
 ON dbo.Pedido
 AFTER INSERT, UPDATE, DELETE
@@ -342,7 +434,7 @@ BEGIN
 END;
 GO
 
--- Trigger 2: Integridad y trazabilidad de stock en Ingrediente
+-- Trigger que no deja el stock en negativo y avisa si un insumo queda bajo
 CREATE OR ALTER TRIGGER dbo.trg_Integridad_IngredienteStock
 ON dbo.Ingrediente
 AFTER UPDATE
@@ -383,7 +475,8 @@ BEGIN
 END;
 GO
 
--- SP 1: Registro transaccional de pedido personalizado con SAVEPOINT
+-- SP 1: registra un pedido nuevo y descuenta los insumos.
+-- Si no alcanza el stock, vuelve al SAVEPOINT pero el pedido se queda guardado
 CREATE OR ALTER PROCEDURE dbo.usp_RegistrarPedidoPersonalizado
     @Id_cliente INT,
     @Fecha_pedido DATE,
@@ -494,7 +587,7 @@ BEGIN
 END;
 GO
 
--- SP 2: Liquidación de entrega y sincronización de Venta
+-- SP 2: marca el pedido como entregado y crea (o actualiza) su venta
 CREATE OR ALTER PROCEDURE dbo.usp_ConfirmarEntregaYGenerarVenta
     @Id_pedido INT,
     @Fecha_entrega_real DATE
@@ -573,7 +666,8 @@ BEGIN
 END;
 GO
 
--- SP 3 (Tema 2 — Cursor secuencial): Auditoría priorizada de reposición de insumos críticos
+-- SP 3 (Tema 2, cursor): recorre los insumos críticos uno por uno,
+-- del que tiene menos stock al que tiene más, y los deja en el log
 CREATE OR ALTER PROCEDURE dbo.usp_AuditarReposicionInsumosCursor
     @UmbralStock DECIMAL(10,2) = 5.00
 AS
@@ -619,8 +713,9 @@ END;
 GO
 
 ------------------------------------------------
--- 4. BLOQUE 2: SEGURIDAD, DDM Y ROLES RBAC
+-- 4. SEGURIDAD: ENMASCARAMIENTO (DDM) Y ROLES
 ------------------------------------------------
+-- Se ocultan parte del DNI, del teléfono y toda la dirección
 
 ALTER TABLE dbo.Cliente
 ALTER COLUMN Dni ADD MASKED WITH (FUNCTION = 'partial(2, "****", 2)');
@@ -655,7 +750,7 @@ CREATE ROLE rol_analista_datos;
 CREATE ROLE rol_auditor_seguridad;
 GO
 
--- Permisos por rol (Principio de mínimo privilegio y separación de funciones)
+-- Cada rol solo tiene lo que necesita para su trabajo
 GRANT CONTROL ON DATABASE::PasteleriaDB TO rol_admin_pasteleria;
 DENY DELETE, UPDATE ON dbo.Log_Auditoria TO rol_admin_pasteleria;
 
@@ -676,7 +771,7 @@ GRANT SELECT ON dbo.vw_Pedidos_Analitica_Segura TO rol_auditor_seguridad;
 DENY INSERT, UPDATE, DELETE ON SCHEMA::dbo TO rol_auditor_seguridad;
 GO
 
--- Usuarios de prueba (WITHOUT LOGIN) para validar privilegios con EXECUTE AS USER
+-- Usuarios sin login, solo para probar los permisos en el archivo 02
 CREATE USER usr_admin_test WITHOUT LOGIN;
 CREATE USER usr_analista_test WITHOUT LOGIN;
 CREATE USER usr_auditor_test WITHOUT LOGIN;
@@ -686,7 +781,7 @@ ALTER ROLE rol_analista_datos ADD MEMBER usr_analista_test;
 ALTER ROLE rol_auditor_seguridad ADD MEMBER usr_auditor_test;
 GO
 
--- Índices cubrientes sobre las tablas operativas
+-- Índices para que las consultas por estado y por producto vayan más rápido
 CREATE NONCLUSTERED INDEX IX_Pedido_Estado_FechaEntrega_Covering
 ON dbo.Pedido (Estado ASC, Fecha_entrega ASC)
 INCLUDE (Id_cliente, Modelo_torta, Precio_pedido, Adelanto);

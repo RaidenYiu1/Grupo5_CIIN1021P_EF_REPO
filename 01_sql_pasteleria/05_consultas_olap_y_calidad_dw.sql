@@ -1,13 +1,10 @@
-/* ============================================================================
-   ARCHIVO 05: Consultas OLAP (Roll-Up, Drill-Down, Slice, Dice, CUBE) y
-               Auditoría de Calidad/Gobernanza en PasteleriaDW (Tema 6)
-   Ejecutar DESPUÉS de correr 02_python_etl_y_benchmark/02_etl_pasteleria_dw.py
-   ============================================================================ */
+/* Archivo 05: consultas OLAP sobre el data warehouse y revisión de calidad.
+   Correr después del ETL en Python (02_etl_pasteleria_dw.py). */
 
 USE PasteleriaDW;
 GO
 
--- 1. ROLL-UP: Jerarquía Año -> Mes -> Categoría de Producto
+-- 1. ROLL-UP: ventas por año, mes y categoría
 SELECT
     ISNULL(CAST(t.Anio AS VARCHAR(10)), 'TOTAL GENERAL') AS Anio,
     ISNULL(t.Nombre_Mes, 'Subtotal Año') AS Mes,
@@ -22,7 +19,7 @@ INNER JOIN dbo.Dim_Producto pr ON f.Sk_Producto = pr.Sk_Producto
 GROUP BY ROLLUP (t.Anio, t.Nombre_Mes, pr.Categoria_Tipo);
 GO
 
--- 2. CUBE: Combinación multidimensional Canal x Complejidad de Decoración
+-- 2. CUBE: canal de venta cruzado con la complejidad de la decoración
 SELECT
     ISNULL(f.Tipo_Canal, 'TODOS LOS CANALES') AS Tipo_Canal,
     ISNULL(pe.Complejidad_Decoracion, 'TODAS LAS COMPLEJIDADES') AS Complejidad,
@@ -35,7 +32,7 @@ INNER JOIN dbo.Dim_Personalizacion pe ON f.Sk_Personalizacion = pe.Sk_Personaliz
 GROUP BY CUBE (f.Tipo_Canal, pe.Complejidad_Decoracion);
 GO
 
--- 3. SLICE: Corte sobre una sola dimensión (Complejidad = 'Alta')
+-- 3. SLICE: solo los pedidos con decoración de complejidad alta
 SELECT
     pe.Modelo_Tematico,
     pr.Nombre_Producto,
@@ -49,7 +46,7 @@ WHERE pe.Complejidad_Decoracion = 'Alta'
 ORDER BY f.Margen_Bruto_Soles DESC;
 GO
 
--- 4. DICE: Filtro simultáneo en múltiples dimensiones (Categoría='Torta' Y Evento='Infantil')
+-- 4. DICE: tortas para eventos infantiles
 SELECT
     c.Zona_Distrito,
     pe.Modelo_Tematico,
@@ -65,7 +62,7 @@ WHERE pr.Categoria_Tipo = 'Torta'
 GROUP BY c.Zona_Distrito, pe.Modelo_Tematico;
 GO
 
--- 5. GOBERNANZA Y CALIDAD DE DATOS (Tema 6.3): Completitud, Consistencia y Cuadre Financiero
+-- 5. Calidad de datos (Tema 6.3): que no falten datos y que los montos cuadren
 SELECT
     COUNT(*) AS Total_Filas_Fact,
     CAST(SUM(CASE WHEN Sk_Tiempo_Entrega IS NOT NULL AND Sk_Cliente IS NOT NULL AND Sk_Producto IS NOT NULL THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS DECIMAL(5,2)) AS Completitud_Claves_Pct,

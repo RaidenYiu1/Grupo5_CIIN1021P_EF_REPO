@@ -1,18 +1,12 @@
-/* ============================================================================
-   ARCHIVO 02: Consultas SQL de Calidad de Datos (Criterio 1) +
-               Script de Pruebas de Viabilidad y Log_Auditoria Real (Criterio 4) +
-               Verificación Real de Roles RBAC (Tema 3)
-   Ejecutar inmediatamente después de 01_pasteleria_db_completo.sql
-   ============================================================================ */
+/* Archivo 02: revisión de calidad de datos, pruebas de los procedimientos
+   y prueba de los roles.
+   Correr después del archivo 01. */
 
 USE PasteleriaDB;
 GO
 
-/* ============================================================================
-   PARTE A: AUDITORÍA DE CALIDAD DE DATOS (CONTEOS 100% REPRODUCIBLES POR SQL)
-   ============================================================================ */
-
--- Resumen consolidado de los 5 chequeos de calidad sobre el dataset base
+-- PARTE A: calidad de datos
+-- Los 5 problemas que encontramos (PQ-01 a PQ-05), con cuántos registros afecta cada uno
 SELECT
     'PQ-01: Pedidos Pendientes ya registrados en Venta' AS Problema_Calidad,
     COUNT(*) AS Registros_Afectados,
@@ -71,14 +65,13 @@ WHERE Modelo_torta <> LTRIM(RTRIM(Modelo_torta))
    OR Nombre_personalizado LIKE '%  %';
 GO
 
--- Detalle de los 6 insumos críticos (función TVF)
+-- Insumos con stock de 5 o menos
 SELECT * FROM dbo.fn_ObtenerInsumosCriticos(5);
 GO
 
 
-/* ============================================================================
-   PARTE B: PRUEBAS AISLADAS DE VIABILIDAD (PEDIDO #16, LIQUIDACIÓN, #17, ERROR 50003)
-   ============================================================================ */
+-- PARTE B: pruebas de los procedimientos
+-- Los pedidos que se crean aquí son el #16 y el #17 (los primeros después de los datos de prueba)
 
 SET STATISTICS TIME ON;
 GO
@@ -93,7 +86,7 @@ EXEC dbo.usp_RegistrarPedidoPersonalizado
     @Peso = 2.50,
     @Adelanto = 60.00,
     @Precio_pedido = 135.00,
-    @Id_producto = 1,   -- Torta Tres Leches (receta: 6 Huevos, 1 L Leche, 1 Kg Mantequilla)
+    @Id_producto = 1,   -- Tres Leches: usa 6 huevos, 1 L de leche y 1 kg de mantequilla
     @Cantidad = 1;
 GO
 
@@ -113,7 +106,7 @@ EXEC dbo.usp_RegistrarPedidoPersonalizado
     @Peso = 6.00,
     @Adelanto = 200.00,
     @Precio_pedido = 570.00,
-    @Id_producto = 2,   -- Torta Selva Negra (receta requiere 1 L Vainilla por unidad -> 6 L total > 3 L disponibles)
+    @Id_producto = 2,   -- Selva Negra: 6 tortas piden 6 L de vainilla y solo hay 3 L
     @Cantidad = 6;
 GO
 
@@ -143,14 +136,14 @@ GO
 SET STATISTICS TIME OFF;
 GO
 
--- Verificación de preservación comercial de Pedido #16 (Entregado) y Pedido #17 (Pendiente por SAVEPOINT)
+-- El #16 debe salir Entregado y el #17 Pendiente (no se descontó stock)
 SELECT Id_pedido, Modelo_torta, Estado, Adelanto, Precio_pedido,
        dbo.fn_CalcularSaldoPendientePedido(Id_pedido) AS Saldo_Pendiente
 FROM dbo.Pedido
 WHERE Id_pedido >= 16;
 GO
 
--- SELECT COMPLETO de Log_Auditoria (EVIDENCIA REAL SIN OMISIONES)
+-- Todo lo que quedó registrado en el log
 SELECT
     Id_log,
     CONVERT(VARCHAR(19), Fecha_evento, 120) AS Fecha_evento,
@@ -167,9 +160,8 @@ ORDER BY Id_log;
 GO
 
 
-/* ============================================================================
-   PARTE C: VALIDACIÓN REAL DE SEGREGACIÓN DE ROLES (RBAC) Y ENMASCARAMIENTO
-   ============================================================================ */
+-- PARTE C: prueba de roles
+-- El analista y el auditor solo deben poder hacer lo que les toca
 
 PRINT '--- PRUEBA RBAC 1: usr_analista_test lee vista seudonimizada (PERMITIDO) ---';
 EXECUTE AS USER = 'usr_analista_test';
