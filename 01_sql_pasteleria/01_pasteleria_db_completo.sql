@@ -2,7 +2,7 @@
    Archivo 01: tablas, datos de prueba, funciones, triggers, procedimientos
    y la parte de seguridad (enmascaramiento y roles).
 
-   Los datos (258 filas en total) los armamos nosotros tomando como base
+   Los datos (255 filas en total) los armamos nosotros tomando como base
    cómo trabaja la pastelería, pero con nombres y DNI inventados para no
    usar datos reales de clientes (Ley 29733). */
 
