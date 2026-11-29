@@ -11,10 +11,6 @@ GO
 USE PasteleriaDB;
 GO
 
-------------------------------------------------
--- 1. TABLAS (normalizadas hasta 3FN)
-------------------------------------------------
-
 CREATE TABLE dbo.Cliente(
     Id_cliente INT PRIMARY KEY IDENTITY(1,1),
     Nombre VARCHAR(100) NOT NULL,
@@ -104,10 +100,6 @@ CREATE TABLE dbo.RecetaProducto(
     FOREIGN KEY(Id_ingrediente) REFERENCES dbo.Ingrediente(Id_ingrediente)
 );
 GO
-
-------------------------------------------------
--- 2. DATOS DE PRUEBA - PRIMERA CARGA (148 filas)
-------------------------------------------------
 
 INSERT INTO dbo.Cliente(Nombre, Telefono, Dni, Direccion) VALUES
 ('Pedro Rojas','987111111','70111111','Av. Lima 101'),
@@ -222,9 +214,6 @@ INSERT INTO dbo.RecetaProducto (Id_producto, Id_ingrediente, Cantidad) VALUES
 (11,2,0.5), (12,1,2), (13,1,2), (14,1,3), (15,1,6);
 GO
 
-------------------------------------------------
--- 2.1 SEGUNDA CARGA DE DATOS (+110 filas)
-------------------------------------------------
 -- Agregamos clientes con direcciones reales de Cajamarca, más productos,
 -- insumos, compras y recetas. No metemos pedidos nuevos para que las pruebas
 -- del archivo 02 sigan usando los pedidos #16 y #17.
