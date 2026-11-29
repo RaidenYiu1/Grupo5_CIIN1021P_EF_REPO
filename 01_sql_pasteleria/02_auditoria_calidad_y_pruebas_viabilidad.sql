@@ -1,7 +1,3 @@
-/* Archivo 02: revisión de calidad de datos, pruebas de los procedimientos
-   y prueba de los roles.
-   Correr después del archivo 01. */
-
 USE PasteleriaDB;
 GO
 
