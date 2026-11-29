@@ -1,8 +1,3 @@
-/* Archivo: 06_auditoria_calidad_dw_oltp.sql
-   Propósito: Auditoría independiente de calidad y conciliación entre
-              PasteleriaDW y PasteleriaDB sin alterar datos ni archivos previos.
-   Requisitos: Ejecutar después de cargar PasteleriaDB y ejecutar 02_etl_pasteleria_dw.py */
-
 USE PasteleriaDW;
 GO
 
