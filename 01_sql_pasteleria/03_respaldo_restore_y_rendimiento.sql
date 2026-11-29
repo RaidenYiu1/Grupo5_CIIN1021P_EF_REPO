@@ -1,8 +1,3 @@
-/* Archivo 03: respaldos, restauración y prueba de rendimiento con índice.
-   Antes de correrlo:
-   - crear la carpeta C:\Backups_Pasteleria\
-   - activar el plan de ejecución real en SSMS (Ctrl+M) */
-
 USE master;
 GO
 
