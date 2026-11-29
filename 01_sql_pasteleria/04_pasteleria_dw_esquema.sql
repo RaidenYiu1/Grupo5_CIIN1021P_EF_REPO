@@ -1,8 +1,3 @@
-/* ============================================================================
-   ARCHIVO 04: Modelo Dimensional Estrella (Kimball) — PasteleriaDW (Tema 5)
-   Ejecutar antes de correr 02_python_etl_y_benchmark/02_etl_pasteleria_dw.py
-   ============================================================================ */
-
 USE master;
 GO
 IF DB_ID('PasteleriaDW') IS NOT NULL
