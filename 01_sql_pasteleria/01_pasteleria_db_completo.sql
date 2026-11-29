@@ -1,11 +1,3 @@
-/* Proyecto integrador CIIN1021P - Grupo 5 - Pastelería de Cajamarca
-   Archivo 01: tablas, datos de prueba, funciones, triggers, procedimientos
-   y la parte de seguridad (enmascaramiento y roles).
-
-   Los datos (255 filas en total) los armamos nosotros tomando como base
-   cómo trabaja la pastelería, pero con nombres y DNI inventados para no
-   usar datos reales de clientes (Ley 29733). */
-
 USE master;
 GO
 IF DB_ID('PasteleriaDB') IS NOT NULL
