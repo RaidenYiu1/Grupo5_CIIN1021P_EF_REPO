@@ -1,6 +1,3 @@
-/* Archivo 05: consultas OLAP sobre el data warehouse y revisión de calidad.
-   Correr después del ETL en Python (02_etl_pasteleria_dw.py). */
-
 USE PasteleriaDW;
 GO
 
