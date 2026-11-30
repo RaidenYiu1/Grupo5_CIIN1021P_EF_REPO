@@ -1,7 +1,5 @@
 /* ============================================================================
-   ARCHIVO 03 (NoSQL — Tema 4): Colección Documental con Esquema Flexible y CRUD
-   Motor: MongoDB Community Server 7.0+ (mongosh / MongoDB Compass)
-   Ejecución: mongosh < mongodb_pasteleria_crud.js
+   MongoDB-pasteleria
    ============================================================================ */
 
 use("PasteleriaNoSQL");
